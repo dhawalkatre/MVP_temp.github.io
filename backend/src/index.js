@@ -23,16 +23,16 @@ app.post('/analyze', async (req, res) => {
   const fallback = ruleAnalyze(basePart, technique);
   const llm = await generateSuggestionsWithLLM({ part: basePart, technique, fallback });
   const analysis = validateSuggestionPayload(llm) ? llm : fallback;
-  const estimated_cost_per_part = estimateCost(basePart, technique, qty);
-  const failure_risk_score = estimateFailureRisk(basePart, technique);
+  const estimatedCostPerPart = estimateCost(basePart, technique, qty);
+  const failureRiskScore = estimateFailureRisk(basePart, technique);
 
   res.json({
     partId: basePart.id || 'uploaded',
     technique,
-    estimated_cost_per_part,
+    estimated_cost_per_part: estimatedCostPerPart,
     failure_risk: {
-      score: failure_risk_score,
-      confidence: failure_risk_score > 65 ? 'high' : failure_risk_score > 40 ? 'medium' : 'low',
+      score: failureRiskScore,
+      confidence: failureRiskScore > 65 ? 'high' : failureRiskScore > 40 ? 'medium' : 'low',
       rationale: 'Combined from wall thickness, radius, draft, and undercut checks.'
     },
     ...analysis

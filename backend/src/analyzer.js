@@ -10,6 +10,9 @@ const ranges = {
 
 const sev = (score) => (score > 70 ? 'high' : score > 35 ? 'medium' : 'low');
 const conf = (score) => (score > 75 ? 'high' : score > 40 ? 'medium' : 'low');
+const WALL_IMPACT = { scale: 35, base: 45 };
+const RADIUS_IMPACT = { scale: 50, base: 35 };
+const DRAFT_IMPACT = { scale: 40, base: 45 };
 
 export function estimateCost(part, technique, qty = 100) {
   const materialRate = {
@@ -37,7 +40,7 @@ export function ruleAnalyze(part, technique) {
   const r = ranges[technique] ?? ranges.cnc_milling;
   const suggestions = [];
   if (part.wallThickness < r.wall[0]) {
-    const impact = Math.round((r.wall[0] - part.wallThickness) * 35 + 45);
+    const impact = Math.round((r.wall[0] - part.wallThickness) * WALL_IMPACT.scale + WALL_IMPACT.base);
     suggestions.push({
       id: 's-wall',
       type: 'manufacturability',
@@ -54,7 +57,7 @@ export function ruleAnalyze(part, technique) {
   }
   const targetRadius = Number((part.wallThickness * r.radiusFactor).toFixed(2));
   if (part.minRadius < targetRadius) {
-    const impact = Math.round((targetRadius - part.minRadius) * 50 + 35);
+    const impact = Math.round((targetRadius - part.minRadius) * RADIUS_IMPACT.scale + RADIUS_IMPACT.base);
     suggestions.push({
       id: 's-radius',
       type: 'manufacturability',
@@ -70,7 +73,7 @@ export function ruleAnalyze(part, technique) {
     });
   }
   if (r.draft > 0 && part.draftAngle < r.draft) {
-    const impact = Math.round((r.draft - part.draftAngle) * 40 + 45);
+    const impact = Math.round((r.draft - part.draftAngle) * DRAFT_IMPACT.scale + DRAFT_IMPACT.base);
     suggestions.push({
       id: 's-draft',
       type: 'manufacturability',
@@ -86,7 +89,7 @@ export function ruleAnalyze(part, technique) {
     });
   }
   if (part.undercuts > 0 && technique.includes('molding')) {
-    const impact = 78;
+    const impact = Math.min(100, 65 + part.undercuts * 13);
     suggestions.push({
       id: 's-undercut',
       type: 'cost',

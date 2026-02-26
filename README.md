@@ -5,8 +5,9 @@ Minimal stack prototype with React+Vite frontend and Node/Express backend.
 ## Run locally
 
 ```bash
-cd /home/runner/work/MVP_temp.github.io/MVP_temp.github.io/backend && npm install && npm run dev
-cd /home/runner/work/MVP_temp.github.io/MVP_temp.github.io/frontend && npm install && npm run dev
+cd backend && npm install && npm run dev
+# in another terminal
+cd frontend && npm install && npm run dev
 ```
 
 Backend: `http://localhost:3001`  
@@ -80,5 +81,5 @@ If unavailable, analyzer falls back to deterministic rule engine.
 
 ## Tests
 ```bash
-cd /home/runner/work/MVP_temp.github.io/MVP_temp.github.io/backend && npm test
+cd backend && npm test
 ```

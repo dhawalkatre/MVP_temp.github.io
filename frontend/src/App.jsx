@@ -8,13 +8,23 @@ const techniques = [
   ['die_casting', 'Die Casting'],
   ['fdm_3d_printing', 'FDM 3D Printing']
 ];
+const DEFAULT_BBOX = [0, 0, 0, 60, 40, 8];
+const ROTATION_SPEED = 0.01;
+const DEFAULT_IMPORTED_PART = { wallThickness: 1.2, minRadius: 0.5, draftAngle: 1, undercuts: 0, volumeCm3: 8 };
 
 function parseAsciiStlBounds(text) {
-  const m = [...text.matchAll(/vertex\s+([-\d.eE]+)\s+([-\d.eE]+)\s+([-\d.eE]+)/g)];
-  if (!m.length) return null;
-  const pts = m.map((v) => [Number(v[1]), Number(v[2]), Number(v[3])]);
-  const mins = [0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i])));
-  const maxs = [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])));
+  let found = false;
+  const mins = [Infinity, Infinity, Infinity];
+  const maxs = [-Infinity, -Infinity, -Infinity];
+  for (const v of text.matchAll(/vertex\s+([-\d.eE]+)\s+([-\d.eE]+)\s+([-\d.eE]+)/g)) {
+    found = true;
+    for (let i = 0; i < 3; i += 1) {
+      const n = Number(v[i + 1]);
+      mins[i] = Math.min(mins[i], n);
+      maxs[i] = Math.max(maxs[i], n);
+    }
+  }
+  if (!found) return null;
   return [mins[0], mins[1], mins[2], maxs[0] - mins[0], maxs[1] - mins[1], maxs[2] - mins[2]];
 }
 
@@ -51,13 +61,17 @@ export default function App() {
     scene.add(mesh);
     scene.add(new THREE.AmbientLight(0xffffff, 0.8));
     camera.position.set(4, 3, 5);
+    let frame = 0;
     const loop = () => {
-      mesh.rotation.y += 0.01;
+      mesh.rotation.y += ROTATION_SPEED;
       renderer.render(scene, camera);
-      requestAnimationFrame(loop);
+      frame = requestAnimationFrame(loop);
     };
     loop();
-    return () => renderer.dispose();
+    return () => {
+      cancelAnimationFrame(frame);
+      renderer.dispose();
+    };
   }, [part]);
 
   const annotations = useMemo(() => (analysis?.suggestions || []).slice(0, 3), [analysis]);
@@ -84,8 +98,8 @@ export default function App() {
 
   const importPart = async (file) => {
     const txt = await file.text();
-    const bbox = file.name.endsWith('.stl') ? parseAsciiStlBounds(txt) : [0, 0, 0, 60, 40, 8];
-    setPart({ id: 'uploaded', name: file.name, technique, bbox: bbox || [0, 0, 0, 60, 40, 8], wallThickness: 1.2, minRadius: 0.5, draftAngle: 1, undercuts: 0, volumeCm3: 8 });
+    const bbox = file.name.endsWith('.stl') ? parseAsciiStlBounds(txt) : DEFAULT_BBOX;
+    setPart({ id: 'uploaded', name: file.name, technique, bbox: bbox || DEFAULT_BBOX, ...DEFAULT_IMPORTED_PART });
     setPartId('uploaded');
     setAnalysis(null);
   };
